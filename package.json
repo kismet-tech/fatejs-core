@@ -1,0 +1,55 @@
+{
+  "name": "@kismet-tech/fatejs",
+  "version": "0.1.0-alpha.3",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
+  "description": "Fate.js — a TypeScript framework for agentic commerce. Simulate offers, buyer approval and safe retries locally.",
+  "keywords": [
+    "agentic-commerce",
+    "typescript",
+    "buyer-approval",
+    "idempotency",
+    "catalog",
+    "fatejs",
+    "commerce",
+    "ai-agents"
+  ],
+  "files": [
+    "dist/index.js",
+    "dist/index.d.ts",
+    "examples/try.mjs",
+    "examples/retry-commit.mjs",
+    "examples/connect-catalog.mjs"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "test": "node --test test.mjs",
+    "try": "node examples/try.mjs",
+    "examples": "node examples/try.mjs && node examples/retry-commit.mjs && node examples/connect-catalog.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  },
+  "homepage": "https://fatejs.org",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kismet-tech/fatejs-core.git"
+  },
+  "bugs": {
+    "url": "https://fatejs.org/contact.html"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "alpha"
+  },
+  "license": "MIT"
+}
