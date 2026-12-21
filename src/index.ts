@@ -1,7 +1,59 @@
 /** Open, application-defined fields. Time values in the contract are Unix milliseconds. */
 export type Facts = Readonly<Record<string, string | number | boolean>>
 
+/** Stable, selectable catalog identity. A Pack supplies the rules for one type and version. */
+export interface BookableProduct<T extends string = string> {
+  readonly kind: 'BookableProduct'
+  readonly source: string
+  readonly merchant: string
+  readonly id: string
+  readonly type: T
+  readonly typeVersion: string
+  /** Public-safe identity qualifiers, e.g. collection, parent, variant or venue. */
+  readonly scope: Facts
+}
+
+export interface BookingPack<T extends string, S extends Facts> {
+  readonly type: T
+  readonly typeVersion: string
+  readonly accepts: (selection: Facts) => selection is S
+}
+
+/** A source binds the exact selection to a complete quote before calling the simulator. */
+export type BookingObservation<T extends string, S extends Facts> = {
+  readonly product: BookableProduct<T>
+  readonly selection: S
+} & (
+  | { readonly status: 'unknown' | 'unavailable' }
+  | { readonly status: 'available'
+      readonly quote: {
+        readonly id: string
+        readonly version: string
+        /** Change when any material term changes, including payment and cancellation. */
+        readonly revision: string
+        readonly currency: string
+        readonly totalMinor: number
+        readonly observedAt: number
+        readonly expiresAt: number
+      } }
+)
+
+export interface Booking {
+  readonly typeVersion: string
+  readonly scope: Facts
+  readonly quoteId: string
+  readonly quoteVersion: string
+}
+
+export interface PricedBooking<T extends string = string, S extends Facts = Facts> extends Product {
+  readonly kind: 'PricedBooking'
+  readonly type: T
+  readonly selection: S
+  readonly booking: Booking
+}
+
 export interface Product {
+  readonly booking?: Booking
   readonly source: string
   readonly merchant: string
   readonly id: string
@@ -122,18 +174,68 @@ function money(currency: unknown, minor: unknown) {
     'invalid', 'expected currency and nonnegative integer minor units')
 }
 
+/** Project an explicitly chosen catalog reference. Do not infer this from a provider label. */
+export function bookableProduct<const T extends string>(
+  input: Omit<BookableProduct<T>, 'kind'>
+): BookableProduct<T> {
+  record(input)
+  const { source, merchant, id, type, typeVersion } = input
+  check(label(source) && label(merchant) && label(id) && label(type) && label(typeVersion),
+    'invalid', 'bookable product reference')
+  return Object.freeze({ kind: 'BookableProduct', source, merchant, id, type, typeVersion,
+    scope: fields(input.scope) })
+}
+
+function booking(input: unknown): Booking {
+  record(input)
+  const { typeVersion, scope, quoteId, quoteVersion } = input
+  check(label(typeVersion) && label(quoteId) && label(quoteVersion), 'invalid', 'booking reference')
+  return Object.freeze({ typeVersion, scope: fields(scope), quoteId, quoteVersion })
+}
+
+/** Call on each source read. The adapter verifies the quote belongs to this item and selection. */
+export function pricedBooking<T extends string, S extends Facts>(
+  pack: BookingPack<T, S>, observation: BookingObservation<NoInfer<T>, NoInfer<S>>
+): PricedBooking<T, S> {
+  record(observation)
+  check(observation.product?.kind === 'BookableProduct', 'invalid', 'expected a bookable product')
+  const item = bookableProduct(observation.product)
+  check(pack?.type === item.type && pack.typeVersion === item.typeVersion &&
+    typeof pack.accepts === 'function', 'invalid', 'unsupported booking pack')
+  const selection = fields(observation.selection)
+  check(Object.keys(selection).length > 0 && pack.accepts(selection) === true,
+    'invalid', 'unsupported selection')
+  if (observation.status === 'unknown') throw new CommerceError('unknown', 'availability')
+  if (observation.status === 'unavailable') throw new CommerceError('unavailable', 'selection')
+  check(observation.status === 'available', 'invalid', 'availability')
+  const { quote } = observation
+  record(quote)
+  const { source, merchant, id, type, typeVersion, scope } = item
+  const details = booking({ typeVersion, scope, quoteId: quote.id, quoteVersion: quote.version })
+  const snapshot = product({ source, merchant, id, type, revision: quote.revision,
+    available: true, selection, currency: quote.currency, amountMinor: quote.totalMinor,
+    observedAt: quote.observedAt, expiresAt: quote.expiresAt })
+  return Object.freeze({ ...snapshot, kind: 'PricedBooking', type, selection, booking: details })
+}
+
 /** Parse untrusted JSON into an immutable snapshot. Extra source fields stay at the source. */
 export function product(input: unknown): Product {
   record(input)
+  check(input.kind !== 'BookableProduct', 'invalid', 'catalog reference requires a quote')
   const { source, merchant, id, type, revision, available, observedAt, expiresAt } = input
   check(label(source) && label(merchant) && label(id) && label(type) && label(revision),
     'invalid', 'product reference')
   check(typeof available === 'boolean' && integer(observedAt) && integer(expiresAt) &&
     observedAt < expiresAt, 'invalid', 'availability or observation window')
   money(input.currency, input.amountMinor)
-  return Object.freeze({ source, merchant, id, type, revision, selection: fields(input.selection),
+  const selection = fields(input.selection)
+  const snapshot = { source, merchant, id, type, revision, selection,
     available, currency: input.currency as string, amountMinor: input.amountMinor as number,
-    observedAt, expiresAt })
+    observedAt, expiresAt }
+  // Unrelated provider fields (including a raw "booking") stay at the source.
+  if (input.kind !== 'PricedBooking') return Object.freeze(snapshot)
+  check(Object.keys(selection).length > 0, 'invalid', 'empty booking selection')
+  return Object.freeze({ ...snapshot, kind: 'PricedBooking', booking: booking(input.booking) })
 }
 
 export function policy(input: unknown): Policy {
