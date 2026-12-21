@@ -1,0 +1,24 @@
+{
+  "name": "rental-booking-example",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1",
+    "prebuild": "npm run check",
+    "build": "next build --webpack",
+    "start": "next start",
+    "test": "node --test test/*.test.mjs",
+    "simulate": "node examples/vacation-rental.mjs",
+    "check": "npm test && node examples/vacation-rental.mjs --sweep 100"
+  },
+  "dependencies": {
+    "@kismet-tech/fatejs": "0.1.0-alpha.3",
+    "next": "16.3.5",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  }
+}

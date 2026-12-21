@@ -1,0 +1,1 @@
+Run npm ci and npm run check with Node 22+. Inspect examples/rental/program.mjs for the rule and hook, examples/rental/pms.mjs for the synthetic calendar and app/api/stay/route.js for the wire response. Add a refusal test for every policy change. Never accept client-supplied membership, inventory or approval as trusted facts. Use TEST fixtures only.
