@@ -6,6 +6,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./simulation": {
+      "types": "./dist/simulation.d.ts",
+      "import": "./dist/simulation.js"
     }
   },
   "sideEffects": false,
@@ -28,13 +32,18 @@
     "dist/index.d.ts",
     "examples/try.mjs",
     "examples/retry-commit.mjs",
-    "examples/connect-catalog.mjs"
+    "examples/connect-catalog.mjs",
+    "dist/simulation.js",
+    "dist/simulation.d.ts",
+    "examples/vacation-rental.mjs",
+    "examples/rental/*.mjs"
   ],
   "scripts": {
     "build": "tsc",
-    "test": "node --test test.mjs",
+    "test": "npm run build && node --test test.mjs test/*.test.mjs",
     "try": "node examples/try.mjs",
-    "examples": "node examples/try.mjs && node examples/retry-commit.mjs && node examples/connect-catalog.mjs"
+    "examples": "node examples/try.mjs && node examples/retry-commit.mjs && node examples/connect-catalog.mjs && node examples/vacation-rental.mjs 7 --explain",
+    "check": "npm test && node examples/vacation-rental.mjs --sweep 100"
   },
   "devDependencies": {
     "typescript": "5.9.3"

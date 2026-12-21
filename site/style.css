@@ -1,0 +1,119 @@
+.hero#framework {display:grid;grid-template-columns:1fr 1fr;gap:4%;padding:clamp(38px,5vw,76px) 0;text-align:left}
+#framework h1 {font-size:clamp(44px,5.4vw,74px);letter-spacing:-.062em;line-height:1.02}
+.hero#framework p {font-size:clamp(16px,1.4vw,19px);line-height:1.45;max-width:460px;margin:18px 0 0;text-wrap:pretty}
+.hero#framework .actions {justify-content:flex-start;margin-top:20px}
+.hero#framework .terminal {margin:22px 0 0;max-width:490px;width:100%}
+.hero#framework .terminal code {font-size:clamp(11px,.96vw,13px);line-height:1.55}
+#framework .terminal pre {line-height:1.1}
+.diagram {text-align:center;position:relative;margin:0;width:100%;padding:54px 0 18px;isolation:isolate}
+.diagram:before {content:'';position:absolute;inset:-15% -4%;z-index:-1;background:radial-gradient(#d3cbc5 .85px,transparent 1px) center/13px 13px;mask-image:radial-gradient(ellipse,#000 24%,transparent 71%)}
+.diagram figcaption,.runtime,.kicker {font:11px var(--mono);letter-spacing:.09em;text-transform:uppercase;color:#666}
+.diagram figcaption {position:absolute;top:30px;left:0;width:100%}
+.builder,.inside {display:flex;align-items:center;justify-content:center}
+.builder {gap:10px;text-align:left}
+.diagram strong {display:block;font-size:clamp(13px,1.15vw,16px);font-weight:550;letter-spacing:-.025em}
+.diagram small {display:block;font-size:clamp(11px,1vw,14px);color:#555;margin-top:4px;letter-spacing:-.015em}
+.band {position:relative;margin:49px auto 0;border:8px solid #27272b;border-radius:999px;background:linear-gradient(#fafafa,#fff 40%);box-shadow:inset 0 3px 6px #15151818,0 6px 12px #29252912,0 2px #090910}
+.band:before {content:"";position:absolute;height:40px;width:2px;background:#27272b;bottom:100%;left:calc(50% - 1px);margin-bottom:10px}
+.band:after {content:"";position:absolute;width:7px;height:7px;border-radius:50%;background:#27272b;bottom:100%;left:calc(50% - 3.5px);margin-bottom:47px}
+.band .caption {background:#27272b;color:white;position:absolute;left:50%;transform:translateX(-50%);top:-20px;padding:7px 18px 8px;border-radius:24px;white-space:nowrap;font-size:14px}
+.inside {padding:32px 5% 42px;min-height:174px}
+.inside div {width:35%}
+.inside svg {width:30%;filter:drop-shadow(0 5px 3px #6724071f)}
+.runtime {position:absolute;bottom:15px;left:0;right:0}
+@media(prefers-reduced-motion:no-preference) {
+ .inside svg {animation:turn 4s ease-in-out 1}
+ @keyframes turn {0%{opacity:.25;transform:rotate(-24deg) scale(.9)}35%{opacity:1;transform:rotate(6deg)}100%{transform:none}}
+}
+.tasks {display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);padding:0}
+.tasks a {padding:23px 12px 26px 0;display:block;font-size:16px;letter-spacing:-.015em}
+.tasks a:hover,.task a:hover {color:#b8340b}
+.tasks .kicker {display:block;color:#ad350c;margin-bottom:9px}
+.proof {border-top:1px solid var(--line);padding:35px 0;display:grid;grid-template-columns:1fr 1fr;gap:5%;align-items:start}
+.proof h2 {font-size:clamp(24px,2.6vw,34px);margin:10px 0 12px;line-height:1.1}
+.proof p {margin:5px 0 15px;line-height:1.5;font-size:15px}
+.proof a,.task a {text-decoration:underline;text-underline-offset:3px}
+.matrix {width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px}
+.matrix th {font-weight:500;text-align:left;font-size:13px;color:#555}
+.matrix th:first-child {width:24%}
+.matrix td,.matrix th {padding:12px 6px;border-bottom:1px solid var(--line)}
+.matrix td {padding:3px}
+.matrix a {display:block;padding:12px 8px;border-radius:6px;text-decoration:none}
+.matrix a:hover {background:#f6f6f6}
+.matrix a[aria-current] {background:#fff0e8;color:#9b2c05}
+.matrix small {display:block;margin-top:5px;color:#676767;font:11px var(--mono)}
+.trace {border-left:1px solid var(--line);padding-left:26px;min-width:0}
+.trace h3 {font-size:19px;letter-spacing:-.03em;margin:0 0 14px}
+.trace ol {padding:0;list-style:none;margin:0 0 16px;font-size:14px;line-height:1.45}
+.trace li {display:grid;grid-template-columns:108px 1fr;gap:10px;margin:9px 0}
+.trace b {font-weight:500;color:#a12d08}
+.trace details {margin:18px 0}
+.trace summary {cursor:pointer;font-size:14px}
+.trace button {color:white;background:#191919;padding:10px 14px;border-radius:6px;font-size:14px}
+.trace output {font-size:14px;line-height:1.4;display:block;margin-top:12px}
+.task {max-width:760px;padding:46px 0}
+.task h2 {margin-top:32px}
+.task h1 {font-size:clamp(33px,4.7vw,54px)}
+.task pre {padding:17px;background:#fafafa;border:1px solid var(--line);border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;margin:14px 0}
+.task code {overflow-wrap:anywhere}
+.task .proof {display:block;margin:25px 0;padding:16px 0}
+.task .trace {margin-top:24px;padding:0;border:0}
+.task .tasks {margin-top:30px}
+@media(max-width:1000px) {
+ .inside {display:grid;grid-template-columns:1fr 1fr;padding:24px 6% 40px}
+ .inside div {width:auto}
+ .inside svg {width:117px;margin:auto;grid-column:1 / 3;grid-row:1}
+ .band {border-radius:65px}
+ .hero#framework .terminal pre {padding:10px}
+ .hero#framework .terminal code {font-size:10.5px}
+}
+@media(max-width:760px) {
+ .hero#framework {display:flex;flex-direction:column-reverse;text-align:center;padding:15px 0 26px;gap:10px;min-height:calc(100svh - 61px)}
+ #framework h1 {font-size:clamp(37px,min(11vw,6.2svh),54px)}
+ .hero#framework p {font-size:16px;line-height:1.4;margin:14px auto 0;text-wrap:balance}
+ .hero#framework .actions {justify-content:center;margin-top:14px}
+ .hero#framework .terminal {width:92%;margin:16px auto 0}
+ .diagram {width:min(91%,440px);padding:22px 0 0}
+ .diagram figcaption {top:0}
+ .band {margin-top:34px;border-width:6px;border-radius:51px}
+ .band:before {height:22px}
+ .band:after {margin-bottom:31px}
+ .band .caption {top:-16px;font-size:13px;padding:6px 15px}
+ .inside {min-height:0;padding:16px 4% 34px}
+ .inside svg {width:clamp(76px,13svh,112px)}
+ .inside small {margin-top:2px}
+ .runtime {bottom:10px}
+ .tasks,.proof {display:block}
+ .tasks a {padding:13px 0;border-bottom:1px solid var(--line)}
+ .tasks .kicker {margin-bottom:4px}
+ .trace {border:0;margin-top:20px;padding:0}
+ .trace li {grid-template-columns:95px 1fr}
+ .matrix a {padding:10px 4px}
+ .matrix td,.matrix th {font-size:13px}
+ .task {padding-top:30px}
+}
+@media(max-width:760px) and (max-height:700px) {
+ .hero#framework {padding:8px 0 14px}
+ .hero#framework p {font-size:14px}
+ .hero#framework .terminal {margin-top:10px}
+ .inside {padding:12px 2% 27px}
+ .inside svg {width:72px}
+ .runtime {bottom:7px}
+}
+.trace button {margin-right:10px}
+.trace a {font-size:14px}
+@media(max-width:360px) {
+  .hero#framework .terminal code {font-size:10px}
+  .hero#framework .terminal pre {padding:7px}
+}
+@media(max-height:670px) and (max-width:760px) {
+  .hero#framework {gap:7px}
+  .hero#framework :is(.terminal,.actions,.production,p) {margin-top:7px}
+  .inside {display:flex;padding:16px 3% 21px}
+  .inside div {width:38%}
+  .diagram strong {font-size:12px}
+  .diagram small {font-size:10px}
+  .inside svg {width:24%}
+  .diagram {padding-top:16px}
+  .runtime,.diagram figcaption {font-size:10px}
+}
