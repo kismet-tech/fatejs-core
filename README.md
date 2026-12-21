@@ -48,6 +48,36 @@ node node_modules/@kismet-tech/fatejs/examples/connect-catalog.mjs
 
 Retries reuse a commitment inside one simulator instance. A live provider must handle authorization, inventory, duplicate prevention across processes, payment and delivery.
 
+## Model a bookable product
+
+**Source preview.** Run the following example in this checkout after building it. The published alpha.3 package predates these exports.
+
+A cabin is a `BookableProduct`. The dates, party and pets are a selection. A supplier quotes that exact selection for a limited time. The same pattern works for a seat at a performance or a visit with a therapist. Use the existing `product()` path for merchandise.
+
+```js
+import { bookableProduct, pricedBooking } from '@kismet-tech/fatejs'
+
+const cabin = bookableProduct({ source: 'calendar', merchant: 'host', id: 'pine',
+  type: 'vacation_rental', typeVersion: '1.0.0', scope: { collectionId: 'north' } })
+
+// A synthetic Pack for one weekend. Real adapters validate all supported choices.
+const weekend = { type: 'vacation_rental', typeVersion: '1.0.0',
+  accepts: s => Object.keys(s).length === 3 && s.checkIn === '2027-04-09' &&
+    s.checkOut === '2027-04-12' && [1, 2].includes(s.guests) }
+
+const item = pricedBooking(weekend, { product: cabin, status: 'available',
+  selection: { checkIn: '2027-04-09', checkOut: '2027-04-12', guests: 2 },
+  quote: { id: 'q1', version: '1', revision: 'terms-a', totalMinor: 72000,
+    currency: 'USD', observedAt: 100, expiresAt: 200 } })
+console.log(item.amountMinor) // 72000
+```
+
+Return a fresh observation from your simulator source. Run `pricedBooking` on every read. The Pack checks the selection for its exact type and version. Unknown availability, sold-out inventory and missing quotes stop the exchange. The simulator checks time in Unix milliseconds. A different scope, selection, quote ID, version or terms revision requires fresh approval even at the same price.
+
+The source must verify the item and selection against the quote. Keep stable identity qualifiers in `scope`, use the full total, and bind payment schedules, cancellation and other material terms to `revision`. Use opaque, safe references. Keep credentials and private provider data out of snapshots. The application retains responsibility for access, reservations and payments.
+
+For Kismet SDK adapters, check the product type, version and supported operation explicitly. The shared `bookable_product` resource label also appears on merchandise. A display Pack, an open calendar or a starting price alone cannot establish a booking quote. See the [Kismet adapter guide](https://fatejs.org/kismet-adapter.html) for the existing alpha.3 flow.
+
 ## Developer guides
 
 - [Handle a changed offer](https://fatejs.org/changed-offers.html)
