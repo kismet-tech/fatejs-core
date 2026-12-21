@@ -1,0 +1,9 @@
+{
+  "name": "fatejs-site-preview",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "playwright": "1.62.1"
+  }
+}
