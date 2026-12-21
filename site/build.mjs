@@ -54,7 +54,15 @@ write('rental.mjs', download.outputFiles[0].contents)
 write('rental-demo.js', demo.outputFiles[0].contents)
 copyFileSync('dist/vacation-rental.tgz', join(out, 'vacation-rental.tgz'))
 
-const first = `# Fate.js · Test a commerce endpoint in TypeScript
+const landing = {
+  slug: 'simulate', title: 'Test a commerce endpoint in TypeScript',
+  intro: 'Run a booking simulation with a business agent and a personal agent. Test a replacement, a fresh approval and a retry with Fate.js.'
+}
+const adapter = {
+  slug: 'kismet-adapter', title: 'Read Kismet quotes in Fate.js',
+  intro: 'Build a Fate.js source adapter that reads a rental quote through the Kismet SDK. Swap in another supplier and keep the same booking rules.'
+}
+const first = `# Fate.js · ${landing.title}
 
 ${pitch}
 
@@ -69,27 +77,67 @@ ${links}
 - [Download the rental check](${origin}rental.mjs)
 `
 const more = key => baseline[key].slice(baseline[key].indexOf('- [Build a booking'))
+  .replace('Build a booking adapter with the Kismet server SDK', adapter.title)
   .split('\n').filter(line => !/^[-] \[(Add booking|Download the Next)/.test(line)).join('\n')
-const index = first + more('index.md')
-write('index.md', index)
-write('llms.txt', first + more('llms.txt'))
-write('sitemap.xml', baseline['sitemap.xml'].replace('</urlset>', tasks.map(g =>
+const markdown = first + more('index.md')
+write('simulate.md', markdown)
+write('llms.txt', first + `- [${landing.title}](${origin}simulate.md) · [Run in browser](${origin}simulate.html)\n` + more('llms.txt'))
+write('sitemap.xml', baseline['sitemap.xml'].replace('</urlset>', [landing, ...tasks].map(g =>
   `<url><loc>${origin}${g.slug}.html</loc></url>`).join('') + '</urlset>'))
 write('docs.html', baseline['docs.html']
+  .replace('Build an adapter with the Kismet SDK', adapter.title)
+  .replace('Build an adapter', 'Build a Fate.js source adapter')
   .replace(/The coding agent customizes[^<]+commitments\./, pitch)
   .replace('<h2 id="quickstart">', '<h2>Build a commerce program</h2>' +
-    tasks.map(g => `<p><a href="${g.slug}.html">${g.title} →</a></p>`).join('') + '<h2 id="quickstart">'))
+    [landing, ...tasks].map(g => `<p><a href="${g.slug}.html">${g.title} →</a></p>`).join('') + '<h2 id="quickstart">'))
 
-// Retain the published header, five executable checks, clipboard behavior and footer.
-// Remove the old three-party visualization and its scenario-specific command overrides.
-const cards = await renderCards(out, hero, css, guides)
-const home = html
-  .replaceAll('social/index-098f37c4c4.png', cards.index)
-  .replaceAll('Build commerce once. Connect it everywhere. Three interlocked rings in charcoal and orange.', 'One set of rules. Every endpoint. A coding agent builds the program around two live agents.')
+// The homepage and its Markdown are read-only inputs, never deployment outputs.
+const cards = await renderCards(out, hero, css, [landing, ...guides, adapter])
+const styles = html.slice(html.indexOf('<style>'), html.indexOf('</head>'))
+  .replace(/\.program #objects \{background:url[^}]+}/g, '') + `<style>${css}</style>`
+function pageHead({ slug, title: name, intro }, pageStyles = styles) {
+  const isLanding = slug === landing.slug
+  const url = origin + slug
+  const title = name + ' · Fate.js'
+  const card = origin + cards[slug]
+  const data = { '@context': 'https://schema.org', '@type': isLanding ? 'WebPage' : 'TechArticle',
+    name, headline: name, url: url + '.html', description: intro, image: card, inLanguage: 'en' }
+  return `${html.slice(0, html.indexOf('<title>'))}
+  <title>${esc(title)}</title><link rel="canonical" href="${url}.html">
+  <link rel="alternate" type="text/markdown" href="${url}.md">
+  <link rel="describedby" type="text/plain" href="/llms.txt">
+  <meta name="description" content="${esc(intro)}">
+  <meta property="og:title" content="${esc(title)}"><meta property="og:type" content="${isLanding ? 'website' : 'article'}">
+  <meta property="og:url" content="${url}.html"><meta property="og:description" content="${esc(intro)}">
+  <meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(intro)}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:image" content="${card}"><meta property="og:image:alt" content="${esc(title)}">
+  <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+  <meta name="twitter:image" content="${card}"><meta name="twitter:image:alt" content="${esc(title)}">
+  <script type="application/ld+json">${JSON.stringify(data)}</script>
+  ${pageStyles}</head>`
+}
+
+// Keep the SDK fixture and the five portable checks intact. The scenario prompt
+// changes on every click, so the adapter's purpose needs its own visible paragraph.
+const original = baseline['kismet-adapter.html']
+const adapterStyles = original.slice(original.indexOf('<style>'), original.indexOf('</head>'))
+const adapterBody = original.slice(original.indexOf('<body'))
+  .replace(/<h1>.*?<\/h1>/, `<h1>${adapter.title}</h1><p>${adapter.intro}</p>`)
+  .replace('Run the reference adapter', 'Run the Fate.js adapter with the Kismet SDK')
+  .replace('Run all five Kismet fixture checks.', 'Test the Fate.js source adapter with five synthetic Kismet SDK quotes.')
+  .replace('Where your system fits', 'How the quote reaches Fate.js')
+write('kismet-adapter.html', pageHead(adapter, adapterStyles) + adapterBody)
+write('kismet-adapter.md', baseline['kismet-adapter.md']
+  .replace(/^# .+/, `# ${adapter.title}\n\n${adapter.intro}`))
+
+// Reuse the site navigation, five checks and clipboard behavior on the new route.
+const body = html.slice(html.indexOf('<body'))
+  .replace('href="index.html#examples"', 'href="#examples"')
+  .replace('Build a booking adapter', adapter.title)
   .replace(/<section class="hero wrap"[\s\S]*?(?=<div class="learn">)/,
     () => hero + nav + proof)
   .replace("import { forms, draw, links } from '#forms'", '')
-  .replace(/\.program #objects \{background:url[^}]+}/g, '')
   .replace(/const install = element\('install'\)[\s\S]*?(?=const money = cents)/, '')
   .replace('    syncExample(example)', '').replace('if (ctx) start()', '')
   .replace(/<script type="importmap">(.*?)<\/script>/, (_, json) => {
@@ -98,26 +146,17 @@ const home = html
     return '<script type="importmap">' + JSON.stringify(map) + '</script>'
   })
   .replace(/(<script type="application\/json" id="guide">)(.*?)(<\/script>)/, (_, a, json, b) =>
-    a + JSON.stringify({ ...JSON.parse(json), markdown: index }).replaceAll('<', '\\u003c') + b)
-  .replace('</head>', () => `<style>${css}</style></head>`)
+    a + JSON.stringify({ ...JSON.parse(json), markdown }).replaceAll('<', '\\u003c') + b)
   .replace('</body>', '<script type="module" src="rental-demo.js"></script></body>')
-if (home.includes('syncExample(') || !home.includes('id="simulation"') || !home.includes('function exampleBox()')) {
-  throw Error('Unexpected homepage structure')
+if (body.includes('syncExample(') || !body.includes('id="simulation"') || !body.includes('function exampleBox()')) {
+  throw Error('Unexpected landing page structure')
 }
-write('index.html', home)
-const header = home.slice(home.indexOf('<body'), home.indexOf('<main>'))
-const footer = home.slice(home.indexOf('<footer'), home.indexOf('</footer>') + 9)
-const styles = home.slice(home.indexOf('<style>'), home.indexOf('</head>'))
-  .replace(/<link rel="alternate"[^>]+>/, '')
-const menu = home.slice(home.indexOf("const menu = element('menu')"), home.indexOf('for (const button of document.querySelectorAll'))
+write('simulate.html', pageHead(landing) + body)
+const header = html.slice(html.indexOf('<body'), html.indexOf('<main>'))
+const footer = html.slice(html.indexOf('<footer'), html.indexOf('</footer>') + 9)
+const menu = html.slice(html.indexOf("const menu = element('menu')"), html.indexOf('for (const button of document.querySelectorAll'))
 for (const g of guides) {
   const rental = g.slug === 'vacation-rental'
-  const url = origin + g.slug
-  const title = g.title + ' · Fate.js'
-  const card = origin + cards[g.slug]
-  const commonHead = html.slice(0, html.indexOf('<title>'))
-  const article = { '@context': 'https://schema.org', '@type': 'TechArticle', headline: g.title,
-    url: url + '.html', description: g.intro, inLanguage: 'en' }
   const steps = g.extra.map(([h, p, cmd]) => '<h2>' + esc(h) + '</h2><p>' + esc(p) + '</p>' + (cmd ? block(cmd) : '')).join('')
   const seeds = (await Promise.all([1,2,6,7].map(async seed => {
     const { trace } = await runStay(seed)
@@ -137,28 +176,16 @@ ${rental ? '## Explain seed 7\n\n' + story + '\n\n' : ''}${g.extra.map(([h,p,cmd
 
 ${limits}
 
-[Starter](${origin}vacation-rental.tgz) · [Kismet adapter guide](${origin}kismet-adapter.md) · [Agent index](${origin}llms.txt)
+[Simulation](${origin}simulate.md) · [Starter](${origin}vacation-rental.tgz) · [${adapter.title}](${origin}kismet-adapter.md) · [Agent index](${origin}llms.txt)
 `
   write(g.slug + '.md', md)
-  write(g.slug + '.html', `${commonHead}
-  <title>${esc(title)}</title><link rel="canonical" href="${url}.html">
-  <link rel="alternate" type="text/markdown" href="${url}.md">
-  <link rel="describedby" type="text/plain" href="/llms.txt">
-  <meta name="description" content="${esc(g.intro)}">
-  <meta property="og:title" content="${esc(title)}"><meta property="og:type" content="article">
-  <meta property="og:url" content="${url}.html"><meta property="og:description" content="${esc(g.intro)}">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta property="og:image" content="${card}"><meta property="og:image:alt" content="${esc(title)}">
-  <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-  <meta name="twitter:image" content="${card}"><meta name="twitter:image:alt" content="${esc(title)}">
-  <script type="application/ld+json">${JSON.stringify(article)}</script>
-  ${styles}</head>${header}
+  write(g.slug + '.html', `${pageHead(g)}${header}
   <main class="task wrap"><a href="${g.slug}.md">Read Markdown</a>
   <h1>${esc(g.title)}</h1>${g.heading ? '<h2>' + g.heading + '</h2>' : ''}
   <p class="intro">${esc(g.intro)}</p>${rental ? proof + '<noscript>' + seeds + '</noscript>' : ''}
   <h2>Run locally</h2><p>${esc(version)}</p>${block(g.command)}<p>${esc(g.outcome)}</p>
   ${steps}<p>${esc(limits)}</p>
-  <p><a href="vacation-rental.tgz">Next.js starter ↓</a> · <a href="kismet-adapter.html">Kismet adapter guide</a> · <a href="llms.txt">Agent index</a></p>
+  <p><a href="simulate.html">Run a simulation</a> · <a href="vacation-rental.tgz">Next.js starter ↓</a> · <a href="kismet-adapter.html">${adapter.title}</a> · <a href="llms.txt">Agent index</a></p>
   ${nav}</main>${footer}
   <script type="module">const element = id => document.getElementById(id)
   ${menu}</script>${rental ? '<script type="module" src="rental-demo.js"></script>' : ''}</body></html>`)

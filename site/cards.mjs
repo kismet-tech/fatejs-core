@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 
-export async function renderCards(out, hero, css, guides) {
+export async function renderCards(out, hero, css, pages) {
   const browser = await chromium.launch({ executablePath: process.env.CHROME })
   const paths = {}
   try {
@@ -20,7 +20,7 @@ export async function renderCards(out, hero, css, guides) {
       .band .caption{font-size:16px}
       footer{font:19px monospace;color:#555}
     </style><div><div class="brand">Fate.js</div><h1></h1><footer>@kismet-tech/fatejs</footer></div>${diagram}`)
-    for (const { slug, title } of [{ slug: 'index', title: 'One set of rules. Every endpoint.' }, ...guides]) {
+    for (const { slug, title } of pages) {
       await page.locator('h1').evaluate((heading, text) => { heading.textContent = text }, title)
       const png = await page.screenshot()
       const hash = createHash('sha256').update(png).digest('hex').slice(0, 10)
