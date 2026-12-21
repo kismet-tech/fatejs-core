@@ -79,6 +79,11 @@ test('input isolation, unverified claims, malformed decisions and late inventory
     business.homes[2].calendar[0].rateMinor += 1000
   })).reason, 'ineligible')
   assert.equal((await run(replacement, ({business}) => { business.homes[1].expiresAt -= 57000 })).reason, 'stale')
+  assert.equal((await run({ move: 'replace', unit: 'summit' }, ({business}) => {
+    business.homes[2].calendar[0].rateMinor += 1000
+  })).reason, 'ineligible')
+  const custom = await runStay(7, { agent: async () => ({ move: 'ask' }) })
+  assert.equal(custom.reply.status, 'question')
   const fallback = scenario(7)
   fallback.business.homes[1].calendar[0].open = false
   assert.equal((await runStay(7, { ...fallback, agent: defaultAgent })).reply.offer.product.id, 'summit')

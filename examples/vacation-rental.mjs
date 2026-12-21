@@ -12,7 +12,7 @@ const { values, positionals } = parseArgs({ allowPositionals: true, options: {
   bad: { type: 'string' }, stress: { type: 'string' }
 } })
 const { sweep, explain, pending, record, replay, agent, bad, stress } = values
-if (positionals.length > 1 || [agent, bad, replay].filter(Boolean).length > 1 ||
+if (Object.values(values).includes('') || positionals.length > 1 || [agent, bad, replay].filter(Boolean).length > 1 ||
   (agent && !record) || (record && replay) || (sweep && (pending || explain || positionals.length)) ||
   (stress && (Object.keys(values).length !== 1 || positionals.length))) {
   throw Error('Choose one seed or --sweep N. Use --agent MODULE with --record FILE, or --replay FILE.')
@@ -27,6 +27,7 @@ if (stress) {
   if (replay && (!Array.isArray(saved?.entries) || typeof saved.standard !== 'boolean' ||
       JSON.stringify(saved.run) !== JSON.stringify(run))) throw Error('Replay run mismatch')
   const hook = agent ? (await import(pathToFileURL(agent).href)).default : bad ? badAgents[bad] : defaultAgent
+  if (typeof hook !== 'function') throw Error('The module must export a default function')
   const tape = decisions(hook, saved?.entries)
   const standard = saved?.standard ?? (hook === defaultAgent)
   let result

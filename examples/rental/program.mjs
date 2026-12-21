@@ -50,7 +50,7 @@ function verified(facts) {
 export function defaultAgent({ business, guest, bounds }) {
   const open = unit => business.find(h => h.unit === unit)?.free
   if (open('pine')) return { move: 'original' }
-  if (!guest.member) return { move: 'decline' }
+  if (!guest.member || !guest.stays) return { move: 'decline' }
   if (open('cedar')) return { move: 'replace', unit: 'cedar', coverMinor: bounds.maxCoverMinor }
   if (open('summit')) return { move: 'upgrade' }
   return { move: 'shift' }
@@ -116,7 +116,7 @@ function price(homes, proposal, bounds, facts, now) {
   const first = legs[0].selection
   const rent = legs.reduce((n, l) => n + l.selection.nightlyMinor, 0)
   const cover = proposal.coverMinor ?? 0
-  check(cover === 0 || (facts.member && cover <= bounds.maxCoverMinor && cover <= rent - 90000),
+  check(cover === 0 || (facts.member && cover <= bounds.maxCoverMinor && cover <= rent - bounds.originalRentMinor),
     'cover requires verified membership and must fit the rate gap and host limit')
   const net = rent - cover + first.cleaningMinor + first.petMinor
   const tax = Math.floor((net * rules.taxBps + 5000) / 10000)
@@ -130,18 +130,20 @@ function price(homes, proposal, bounds, facts, now) {
     amountMinor: net + tax, observedAt: Math.max(...legs.map(l => l.observedAt)),
     expiresAt: Math.min(...legs.map(l => l.expiresAt))
   })
-  if (proposal.move === 'upgrade') {
-    check(first.maxGuests > inventory(homes, 'pine').capacity &&
-      item.amountMinor - bounds.memberCreditMinor <= bounds.approvedMinor, 'upgrade exceeds approved total')
-  }
+  const larger = first.maxGuests > inventory(homes, 'pine').capacity
+  if (proposal.move === 'upgrade') check(larger, 'upgrade must be larger')
+  if (larger) check(item.amountMinor - bounds.memberCreditMinor <= bounds.approvedMinor,
+    'upgrade exceeds approved total')
   return item
 }
 
-export async function runStay(seed = 7, { business, guest, agent = defaultAgent } = scenario(seed)) {
+export async function runStay(seed = 7, options = {}) {
+  const { business, guest, agent = defaultAgent } = { ...scenario(seed), ...options }
   const clock = schedule(seed, epoch)
   const { homes, events, maxCoverMinor } = structuredClone(business)
   const { facts: records, approveChanges, ceilingMinor } = structuredClone(guest)
   const facts = verified(records)
+  check(Number.isSafeInteger(maxCoverMinor) && maxCoverMinor >= 0, 'invalid host limit', 'invalid')
   const trace = []
   const log = (actor, why) => trace.push({ ms: clock.now - epoch, actor, why })
   const bounds = { maxCoverMinor: facts.member ? maxCoverMinor : 0, memberCreditMinor: facts.member ? 9000 : 0 }
@@ -158,7 +160,7 @@ export async function runStay(seed = 7, { business, guest, agent = defaultAgent 
     })
   }
   function approve(offer) {
-    check(offer.totalMinor <= ceilingMinor, 'guest limit exceeded', 'unauthorized')
+    check(Number.isSafeInteger(ceilingMinor) && offer.totalMinor <= ceilingMinor, 'guest limit exceeded', 'unauthorized')
     grant = { buyer: 'guest', agent: 'personal', merchant, action: 'commit',
       approved: true, offerId: offer.id, expiresAt: clock.now + 30000 }
     log('Guest', 'Approved ' + title(offer.product.id) + ' at ' + usd(offer.totalMinor) + ' for this exact itinerary.')
@@ -178,6 +180,7 @@ export async function runStay(seed = 7, { business, guest, agent = defaultAgent 
     let exchange = program({ move: 'original' }, 'initial')
     let offer = exchange.quote(clock.now)
     bounds.approvedMinor = offer.totalMinor
+    bounds.originalRentMinor = offer.product.selection.nightlyMinor
     log('Program', facts.member ? 'Verified membership allows a $90 credit.' : 'Applied the public rate.')
     approve(offer)
     for (const event of clock.timeline(events.filter(e => e.ms <= 3000))) apply(event)
@@ -188,8 +191,12 @@ export async function runStay(seed = 7, { business, guest, agent = defaultAgent 
     })) }
     // An async model sees a copy of verified data. Only the program holds the grant.
     const raw = await agent(structuredClone(input))
-    log('Business agent', 'Returned a proposal for the program to check.')
-    const proposal = parse(structuredClone(raw))
+    let proposal
+    try { proposal = parse(structuredClone(raw)) }
+    catch (error) {
+      log('Business agent', 'Returned an unsupported proposal.')
+      throw error
+    }
     const { move } = proposal
     const moves = {
       original: 'Keep the original Pine stay.', shift: 'Move Pine to next weekend.',
@@ -198,8 +205,10 @@ export async function runStay(seed = 7, { business, guest, agent = defaultAgent 
       decline: 'Decline this request.'
     }
     const known = homes.find(h => h.unit === proposal.unit)
-    trace.at(-1).why = move === 'replace' ? 'Proposed ' + (known ? title(known.unit) : 'an unknown home') +
-      (proposal.coverMinor ? ' and covering the ' + usd(proposal.coverMinor) + ' rate difference.' : '.') : moves[move]
+    log('Business agent', move === 'replace'
+      ? 'Proposed ' + (known ? title(known.unit) : 'an unknown home') +
+        (proposal.coverMinor ? ' with ' + usd(proposal.coverMinor) + ' in host coverage.' : '.')
+      : moves[move])
     if (move === 'ask') return result('question', { question: 'Would next weekend work?' })
     if (move === 'decline') {
       const sold = input.business.find(h => h.unit === 'pine').free === false
