@@ -147,7 +147,12 @@ export async function runStay(seed = 7, options = {}) {
   const trace = []
   const log = (actor, why) => trace.push({ ms: clock.now - epoch, actor, why })
   const bounds = { maxCoverMinor: facts.member ? maxCoverMinor : 0, memberCreditMinor: facts.member ? 9000 : 0 }
-  const result = (status, data) => ({ seed, trace, reply: { mode: 'TEST', status, ...data } })
+  function result(status, data) {
+    const reply = { mode: 'TEST', status, ...data }
+    // The exchange stores scalar facts. A personal agent gets explicit, ordered legs.
+    if (data.offer) reply.parts = JSON.parse(data.offer.product.selection.itinerary)
+    return { seed, trace, reply }
+  }
   let grant
   function program(proposal, phase) {
     return simulate({

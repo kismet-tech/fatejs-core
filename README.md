@@ -38,6 +38,19 @@ npm run check
 
 `--pending` stops before the new approval. `--bad capacity` proposes a six-person home and gets refused before a new offer exists. Run `--sweep 100` for grid counts, invalid proposals and the separate stress checks. A stale quote or a second accepted booking for a sold night fails the build. These are deterministic TEST fixtures using a serialized calendar, with no guarantee across processes.
 
+## Install the candidate in an empty test project
+
+From this built checkout, install the local archive by path. The candidate retains the registry version until a release is selected.
+
+```sh
+consumer=$(mktemp -d)
+archive=$(npm pack --silent --pack-destination "$consumer")
+cd "$consumer"
+npm init -y
+npm install --offline --ignore-scripts "./$archive"
+node node_modules/@kismet-tech/fatejs/examples/vacation-rental.mjs 7 --explain
+```
+
 ## Use the tools in another program
 
 The root exports stay the same. Use `product` to normalize a priced selection. Supply a source, policy, buyer context and current approval to `simulate`. Call `quote`, `commit` and `fulfill`. See [catalog mapping](examples/connect-catalog.mjs) and [safe retry](examples/retry-commit.mjs).
@@ -65,7 +78,7 @@ Event times are offsets in milliseconds. Equal times preserve insertion order. `
 
 ## Bring a business agent
 
-[The example](examples/rental/program.mjs) takes `runStay(seed, { business, guest, agent })`. Use `scenario(seed)` for synthetic inputs. The agent receives a copy of current inventory, verified facts, request and bounds. It returns one JSON proposal. Supported moves are original, replace, shift, split, upgrade, ask and decline. The program checks ownership, nights, party, pets, rates and coverage. A split must form one continuous three-night itinerary. The program calculates all totals.
+[The example](examples/rental/program.mjs) takes `runStay(seed, { business, guest, agent })`. Use `scenario(seed)` for synthetic inputs. The agent receives a copy of current inventory, verified facts, request and bounds. It returns one JSON proposal. Supported moves are original, replace, shift, split, upgrade, ask and decline. The program checks ownership, nights, party, pets, rates and coverage. A split must form one continuous three-night itinerary. The program calculates all totals. A reply with an offer includes an ordered `parts` array for the personal agent.
 
 Save this as `agent.mjs` in the checkout. A trusted local module can call a model with synthetic inputs. The hook runs in the Node process and is not sandboxed.
 

@@ -39,7 +39,9 @@ test('each revised itinerary blocks the old approval even at the same total', as
     const approved = await run(proposal)
     assert.equal(approved.status, 'committed')
     assert.deepEqual(approved.offer, pending.offer)
-    const parts = JSON.parse(approved.offer.product.selection.itinerary)
+    const parts = approved.parts
+    assert.deepEqual(parts, pending.parts)
+    assert.deepEqual(parts, JSON.parse(approved.offer.product.selection.itinerary))
     if (proposal.move === 'shift') assert.equal(parts[0].arrival, '2027-04-16')
     if (proposal.move === 'split') {
       assert.equal(parts.length, 2)
