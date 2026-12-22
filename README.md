@@ -78,6 +78,40 @@ The source must verify the item and selection against the quote. Keep stable ide
 
 For Kismet SDK adapters, check the product type, version and supported operation explicitly. The shared `bookable_product` resource label also appears on merchandise. A display Pack, an open calendar or a starting price alone cannot establish a booking quote. See the [Kismet adapter guide](https://fatejs.org/kismet-adapter.html) for the existing alpha.3 flow.
 
+## Approve a checkout with extras
+
+This source preview adds a retail item and one timed experience to a membership. Run
+`npm run build` and `node examples/mixed-checkout.mjs`. The merchant changes a
+walk from 9 AM to 3 PM at the same price. The first commitment fails. Only a
+newly approved offer can proceed. Retrying returns the same TEST commitment.
+
+Call `checkoutProduct({ quoteId, quoteVersion, addOnIds }, quote)` on every
+simulator source read. Use a zero-discount policy when the quote already
+includes all discounts. The quote carries the merchant, source, currency,
+revision, observation window, total, optional deposit, base product and
+`addOnOffers`. Supply the authoritative base amount after fees and taxes,
+excluding extras. Each selected offer is one fixed unit with a complete
+tax-inclusive amount. The sample has a $840 base, a $38 basket and a $90 walk.
+The merchant quotes $968 total and $548 due today, including both extras.
+
+- Join each selected offer ID to a current `item` using trusted merchant and
+  collection scope. Use `product()` for an ordinary item and `pricedBooking()`
+  with the registered Pack for a booking. Map any quoted `startsAt`, `endsAt`
+  and `timeZone` into the Pack selection exactly.
+- The adapter checks the opaque selection against the returned offers, permits
+  one option per product and verifies line totals. The earliest expiry controls.
+  Selection and terms changes require new approval. Set `revision` to cover
+  fulfillment, taxes, payment schedule and cancellation terms.
+- For Kismet, register each TEST type and version in the product type registry
+  with its supported operations, Pack and adapter. Use `retail_item` and
+  `scheduled_experience` as synthetic examples here. Explicitly enable and
+  publish inventory for the intended TEST collection. Never grant checkout
+  based on a catalog label, listing, or read-only merchandise permission.
+- The trusted runtime must independently enforce buyer approval, grants,
+  availability, reservation or stock holds, payment routing and durable
+  idempotency. Report completion only from the authoritative receipt.
+  This example uses synthetic facts and makes no reservations or charges.
+
 ## Developer guides
 
 - [Handle a changed offer](https://fatejs.org/changed-offers.html)

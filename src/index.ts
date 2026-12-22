@@ -333,3 +333,111 @@ export function simulate(config: Simulation) {
 
   return { quote, commit, fulfill }
 }
+
+/** A buyer's reviewed selection. All prices come from the source. */
+export interface CheckoutIntent {
+  readonly quoteId: string
+  readonly quoteVersion: string
+  readonly addOnIds: readonly string[]
+}
+
+/** Enrich each selected server offer with a fresh, independently read line snapshot. */
+export type CheckoutAddOn = {
+  readonly id: string
+  readonly productId: string
+  readonly productType: string
+  readonly amountMinor: number
+  readonly startsAt?: string
+  readonly endsAt?: string
+  readonly timeZone?: string
+} & (
+  | { readonly selected: false; readonly productKind: 'product' | 'bookableProduct' }
+  | { readonly selected: true; readonly productKind: 'product'; readonly item: Product }
+  | { readonly selected: true; readonly productKind: 'bookableProduct'; readonly item: PricedBooking }
+)
+
+export interface CheckoutQuote {
+  readonly source: string
+  readonly merchant: string
+  readonly id: string
+  readonly version: string
+  /** Covers the complete terms, including schedule, cancellation and fulfillment. */
+  readonly revision: string
+  readonly observedAt: number
+  readonly expiresAt: number
+  readonly currency: string
+  readonly totalMinor: number
+  readonly dueNowMinor?: number
+  /** Authoritative remainder including fees and taxes, excluding the selected extras. */
+  readonly base: Product
+  readonly addOnOffers: readonly CheckoutAddOn[]
+}
+
+/**
+ * Adapt a single merchant's mixed quote for simulate(). Call on every source read.
+ * The caller must check grants and join current inventory using the full scoped identity.
+ * Bookable lines must come from pricedBooking() with the appropriate Pack.
+ */
+export function checkoutProduct(intent: CheckoutIntent, quote: CheckoutQuote): Product {
+  record(intent)
+  record(quote)
+  check(label(quote.id) && label(quote.version) && Array.isArray(intent.addOnIds) &&
+    Array.isArray(quote.addOnOffers), 'invalid', 'checkout references')
+  check(intent.quoteId === quote.id && intent.quoteVersion === quote.version, 'changed', 'review quote')
+  money(quote.currency, quote.totalMinor)
+  const due = quote.dueNowMinor
+  check(due === undefined || (integer(due) && due <= quote.totalMinor), 'invalid', 'deposit')
+  check(integer(quote.observedAt) && integer(quote.expiresAt), 'invalid', 'checkout window')
+  let start = quote.observedAt
+  let end = quote.expiresAt
+  let sum = 0
+  function line(raw: Product) {
+    const item = product(raw)
+    check(item.available, 'unavailable', 'checkout line')
+    check(item.currency === quote.currency && item.merchant === quote.merchant,
+      'invalid', 'checkout merchant or currency')
+    start = Math.max(start, item.observedAt)
+    end = Math.min(end, item.expiresAt)
+    sum += item.amountMinor
+    check(integer(sum), 'invalid', 'checkout overflow')
+    return item
+  }
+  const base = line(quote.base)
+  const requested = new Set(intent.addOnIds)
+  check(requested.size === intent.addOnIds.length && intent.addOnIds.every(label),
+    'invalid', 'add-on selection')
+  const seen = new Set<string>()
+  const selectedProducts = new Set<string>()
+  const extras: { id: string; item: Product }[] = []
+  for (const offer of quote.addOnOffers) {
+    check(label(offer?.id) && !seen.has(offer.id), 'invalid', 'add-on reference')
+    seen.add(offer.id)
+    check(offer.selected === requested.has(offer.id), 'changed', 'add-on selection')
+    if (!offer.selected) continue
+    const item = line(offer.item)
+    const key = JSON.stringify([item.type, item.id])
+    check(!selectedProducts.has(key), 'invalid', 'choose one option per product')
+    selectedProducts.add(key)
+    check(offer.productId === item.id && offer.productType === item.type &&
+      offer.amountMinor === item.amountMinor, 'changed', 'add-on identity or price')
+    check(offer.productKind === (item.booking ? 'bookableProduct' : 'product'),
+      'invalid', 'incorrect add-on kind')
+    for (const field of ['startsAt', 'endsAt', 'timeZone'] as const) {
+      if (offer[field] !== undefined) {
+        check(item.booking && label(offer[field]) && offer[field] === item.selection[field],
+          'changed', 'add-on schedule')
+      }
+    }
+    extras.push({ id: offer.id, item })
+  }
+  check(extras.length === requested.size, 'changed', 'missing add-on')
+  check(sum === quote.totalMinor, 'changed', 'checkout total')
+  check(start < end, 'stale', 'no common observation window')
+  // Facts are scalar. Serialize only normalized, public-safe snapshots in a stable order.
+  extras.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  return product({ source: quote.source, merchant: quote.merchant, id: quote.id, type: 'checkout',
+    revision: quote.revision, available: true, observedAt: start, expiresAt: end,
+    currency: quote.currency, amountMinor: quote.totalMinor,
+    selection: { quoteVersion: quote.version, base: JSON.stringify(base), addOns: JSON.stringify(extras),
+      ...(due === undefined ? {} : { dueNowMinor: due }) } })
+}
