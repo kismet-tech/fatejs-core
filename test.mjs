@@ -2,7 +2,14 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { test } from 'node:test'
 import './test/bookable-product.mjs'
+import './test/mixed-checkout.mjs'
 const expected = {
+  "mixed-checkout.mjs": {
+    "mode": "TEST",
+    "totalMinor": 96800,
+    "dueNowMinor": 54800,
+    "sameCommitment": true
+  },
   "try.mjs": {
     "mode": "TEST",
     "beforeApproval": "unauthorized",
@@ -35,5 +42,5 @@ for (const [file, value] of Object.entries(expected)) {
 
 test('bookable product types from the package root', () => {
   execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '--noEmit', '--strict',
-    '--target', 'ES2022', '--module', 'NodeNext', 'test/bookable-product.types.ts'])
+    '--target', 'ES2022', '--module', 'NodeNext', 'test/bookable-product.types.ts', 'test/mixed-checkout.types.ts'])
 })
