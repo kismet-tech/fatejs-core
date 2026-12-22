@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { test } from 'node:test'
 import './test/bookable-product.mjs'
 import './test/mixed-checkout.mjs'
+import './test/guest-session.mjs'
 const expected = {
   "mixed-checkout.mjs": {
     "mode": "TEST",
