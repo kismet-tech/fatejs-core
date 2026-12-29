@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fate.js catalog/1 snapshot",
+  "description": "Validate structure here. Run selectCatalog to check the registry, scope, clock, unique identities and Line membership.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "collectionId", "observedAt", "sellerName", "items", "lines"],
+  "properties": {
+    "version": { "const": "catalog/1" },
+    "collectionId": { "$ref": "#/$defs/id" },
+    "observedAt": { "$ref": "#/$defs/instant" },
+    "sellerName": { "$ref": "#/$defs/text" },
+    "items": { "type": "array", "items": { "$ref": "#/$defs/item" } },
+    "lines": { "type": "array", "items": { "$ref": "#/$defs/line" } }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$" },
+    "text": { "type": "string", "pattern": "\\S" },
+    "instant": { "type": "string", "format": "date-time", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{3})?Z$" },
+    "kind": { "enum": ["product", "bookableProduct"] },
+    "definitions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "productType", "version"],
+        "properties": {
+          "kind": { "$ref": "#/$defs/kind" },
+          "productType": { "$ref": "#/$defs/text" },
+          "version": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "description": "Packs can add facts to individual items.",
+      "required": ["id", "kind", "productType", "name", "slug"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "kind": { "$ref": "#/$defs/kind" },
+        "productType": { "$ref": "#/$defs/text" },
+        "name": { "$ref": "#/$defs/text" },
+        "slug": { "$ref": "#/$defs/text" }
+      }
+    },
+    "line": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "itemIds"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "itemIds": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/id" } }
+      }
+    },
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["collectionId", "lineId", "now"],
+      "properties": {
+        "collectionId": { "$ref": "#/$defs/id" },
+        "lineId": { "$ref": "#/$defs/id" },
+        "now": { "$ref": "#/$defs/instant" }
+      }
+    }
+  }
+}

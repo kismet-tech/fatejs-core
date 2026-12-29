@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fatejs.org/schemas/operations/1.json",
+  "title": "Fate reservation operations · operations/1",
+  "description": "Missing declarations convey no support. Only TEST reads may be declared supported. Always verify the publishing origin and merchant separately.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "merchant", "operations"],
+  "properties": {
+    "version": {"const": "operations/1"},
+    "merchant": {"type":"string", "pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$"},
+    "operations": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reservation.read": {"$ref":"#/$defs/read"},
+        "modification.preview": {"$ref":"#/$defs/read"},
+        "cancellation.preview": {"$ref":"#/$defs/read"},
+        "modification.execute": {"$ref":"#/$defs/status"},
+        "cancellation.execute": {"$ref":"#/$defs/status"}
+      }
+    }
+  },
+  "$defs": {
+    "status": {
+      "type":"object",
+      "additionalProperties":false,
+      "required":["status"],
+      "properties":{"status":{"enum":["unknown","unsupported"]}}
+    },
+    "read": {
+      "oneOf":[{"$ref":"#/$defs/status"}, {"$ref":"#/$defs/testRead"}]
+    },
+    "testRead": {
+      "type":"object",
+      "additionalProperties":false,
+      "required":["status","effect","guestLogin","agentAuthentication","agentConsent","scopes","confirmation","interface","protocol","environment","policy"],
+      "properties":{
+        "status":{"const":"supported"},
+        "effect":{"const":"read"},
+        "guestLogin":{"const":"required"},
+        "agentAuthentication":{"const":"required"},
+        "agentConsent":{"const":"required"},
+        "scopes":{"const":["reservations:read"]},
+        "confirmation":{"const":"none"},
+        "interface":{"type":"string","pattern":"^/(?:[a-z0-9_-]+/)*[a-z0-9_-]+$"},
+        "protocol":{"const":"reservation/1"},
+        "environment":{"const":"TEST"},
+        "policy":{"type":"string","pattern":"^/policies/[a-z0-9_-]+$"}
+      }
+    }
+  }
+}
