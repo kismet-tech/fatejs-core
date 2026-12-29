@@ -1,0 +1,44 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://fatejs.org/schemas/catalog/1.json",
+  "title":"Fate public catalog · profile 1",
+  "description":"After structural validation, reject duplicate identifiers across all nodes and verify the merchant binding.",
+  "type":"object",
+  "required":["@context"],
+  "properties":{"@context":{"const":"https://schema.org"}},
+  "oneOf":[
+    {"$ref":"#/$defs/node"},
+    {
+      "type":"object",
+      "additionalProperties":false,
+      "required":["@context","@graph"],
+      "properties":{
+        "@context":{"const":"https://schema.org"},
+        "@graph":{"type":"array","minItems":1,"uniqueItems":true,"items":{"$ref":"#/$defs/node"}}
+      }
+    }
+  ],
+  "$defs":{
+    "alias":{"type":"string","pattern":"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$"},
+    "node":{
+      "type":"object",
+      "required":["@type","identifier"],
+      "additionalProperties":false,
+      "properties":{
+        "@context":{"const":"https://schema.org"},
+        "@type":{"enum":["Service","Product"]},
+        "identifier":{"$ref":"#/$defs/alias"},
+        "serviceType":{"$ref":"#/$defs/alias"},
+        "provider":{
+          "type":"object",
+          "required":["@type","identifier"],
+          "additionalProperties":false,
+          "properties":{"@type":{"const":"Organization"},"identifier":{"$ref":"#/$defs/alias"}}
+        }
+      },
+      "if":{"properties":{"@type":{"const":"Service"}}},
+      "then":{"required":["provider","serviceType"]},
+      "else":{"properties":{"provider":false,"serviceType":false}}
+    }
+  }
+}

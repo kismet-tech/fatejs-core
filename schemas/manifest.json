@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fatejs.org/schemas/manifest/draft-1.json",
+  "title": "Fate discovery manifest · draft-1",
+  "description": "Resolve the catalog path on the publishing HTTPS origin. Publication grants no authority.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "capabilities"],
+  "properties": {
+    "version": {"const": "draft-1"},
+    "capabilities": {"const": {"catalog": "/catalog.jsonld"}}
+  }
+}

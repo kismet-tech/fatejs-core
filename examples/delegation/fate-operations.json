@@ -1,0 +1,57 @@
+{
+  "version": "operations/1",
+  "merchant": "pine-house",
+  "operations": {
+    "reservation.read": {
+      "status": "supported",
+      "effect": "read",
+      "guestLogin": "required",
+      "agentAuthentication": "required",
+      "agentConsent": "required",
+      "scopes": [
+        "reservations:read"
+      ],
+      "confirmation": "none",
+      "interface": "/test/reservation",
+      "protocol": "reservation/1",
+      "environment": "TEST",
+      "policy": "/policies/stay"
+    },
+    "modification.preview": {
+      "status": "supported",
+      "effect": "read",
+      "guestLogin": "required",
+      "agentAuthentication": "required",
+      "agentConsent": "required",
+      "scopes": [
+        "reservations:read"
+      ],
+      "confirmation": "none",
+      "interface": "/test/move-preview",
+      "protocol": "reservation/1",
+      "environment": "TEST",
+      "policy": "/policies/stay"
+    },
+    "cancellation.preview": {
+      "status": "supported",
+      "effect": "read",
+      "guestLogin": "required",
+      "agentAuthentication": "required",
+      "agentConsent": "required",
+      "scopes": [
+        "reservations:read"
+      ],
+      "confirmation": "none",
+      "interface": "/test/cancel-preview",
+      "protocol": "reservation/1",
+      "environment": "TEST",
+      "policy": "/policies/stay"
+    },
+    "modification.execute": {
+      "status": "unsupported"
+    },
+    "cancellation.execute": {
+      "status": "unsupported"
+    }
+  }
+}

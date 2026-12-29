@@ -1,0 +1,45 @@
+name: Public package checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: ${{ matrix.node }}
+      - run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run check
+          npm run examples
+      - name: Install and run from an empty project
+        run: |
+          mkdir bundle
+          file=$(npm pack --silent --ignore-scripts --pack-destination bundle)
+          sha512sum "bundle/$file"
+          consumer=$(mktemp -d)
+          cp test/consumer.mjs test/bookable-product.types.ts "$consumer"
+          compiler="$PWD/node_modules/typescript/bin/tsc"
+          archive="$PWD/bundle/$file"
+          cd "$consumer"
+          echo '{"private":true,"type":"module"}' > package.json
+          npm install --offline --ignore-scripts --no-audit --no-fund "$archive"
+          node "$compiler" --noEmit --strict --target ES2022 --module NodeNext bookable-product.types.ts
+          node consumer.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fatejs-node-${{ matrix.node }}
+          path: bundle/*.tgz
+          retention-days: 7

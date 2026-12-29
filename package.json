@@ -1,18 +1,38 @@
 {
   "name": "@kismet-tech/fatejs",
-  "version": "0.1.0-alpha.3",
+  "version": "0.1.0-alpha.4",
   "type": "module",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./simulation": {
+      "types": "./dist/simulation.d.ts",
+      "import": "./dist/simulation.js"
+    },
+    "./discovery": {
+      "types": "./dist/discovery.d.ts",
+      "import": "./dist/discovery.js"
+    },
+    "./catalog/core": {
+      "types": "./catalog/catalog.d.mts",
+      "import": "./catalog/catalog.mjs"
+    },
+    "./catalog/presentation": {
+      "types": "./catalog/presentation.d.mts",
+      "import": "./catalog/presentation.mjs"
+    },
+    "./catalog/schema.json": "./catalog/schema.json",
+    "./schemas/manifest/draft-1.json": "./schemas/manifest.json",
+    "./schemas/operations/1.json": "./schemas/operations.json",
+    "./schemas/catalog/1.json": "./schemas/catalog.json"
   },
   "sideEffects": false,
   "engines": {
     "node": ">=22"
   },
-  "description": "Fate.js — a TypeScript framework for agentic commerce. Simulate offers, buyer approval and safe retries locally.",
+  "description": "TypeScript tools for agentic commerce. Read merchant catalogs and reservation capabilities, model bookable products and test exact approvals and retries.",
   "keywords": [
     "agentic-commerce",
     "typescript",
@@ -28,13 +48,27 @@
     "dist/index.d.ts",
     "examples/try.mjs",
     "examples/retry-commit.mjs",
-    "examples/connect-catalog.mjs"
+    "examples/connect-catalog.mjs",
+    "dist/simulation.js",
+    "dist/simulation.d.ts",
+    "dist/discovery.js",
+    "dist/discovery.d.ts",
+    "schemas/*.json",
+    "catalog/*.mjs",
+    "catalog/*.d.mts",
+    "catalog/schema.json",
+    "examples/catalog/pages/*.mjs",
+    "examples/delegation",
+    "examples/rental/*.mjs",
+    "examples/vacation-rental.mjs"
   ],
   "scripts": {
     "build": "tsc",
-    "test": "node --test test.mjs",
+    "test": "npm run build && node --test test.mjs test/*.test.mjs",
     "try": "node examples/try.mjs",
-    "examples": "node examples/try.mjs && node examples/retry-commit.mjs && node examples/connect-catalog.mjs"
+    "examples": "node examples/try.mjs && node examples/retry-commit.mjs && node examples/connect-catalog.mjs && node examples/vacation-rental.mjs 7 --explain && node examples/delegation/preview.mjs",
+    "check": "npm test && node examples/vacation-rental.mjs --sweep 100",
+    "discovery": "node examples/delegation/preview.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3"
@@ -45,7 +79,7 @@
     "url": "git+https://github.com/kismet-tech/fatejs-core.git"
   },
   "bugs": {
-    "url": "https://fatejs.org/contact.html"
+    "url": "https://fatejs.org/contact"
   },
   "publishConfig": {
     "access": "public",
