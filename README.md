@@ -1,12 +1,27 @@
 # Fate.js
 
-Build and test the rules behind agentic commerce. A coding agent writes the program. A business agent proposes an offer and a personal agent acts with the buyer’s permission. The program checks what was approved before it commits.
+Test what a buyer’s agent can still do when a seller changes an offer. Fate.js is a local TypeScript simulator for Node.js 22+ with no runtime dependencies.
 
-Test what an AI agent may commit to when a seller changes an offer. This TypeScript simulator runs locally in Node.js 22+ with no runtime dependencies.
+## Try a vacation rental
+
+A guest approves Friday through Monday. Before checkout, another channel books Saturday. Should the agent book the remaining nights? **No.** The approved stay is gone. If only the confirmation was lost, a retry should return the same commitment.
+
+[Run the interactive demo](https://fatejs.org/vacation-rental) · [Use the Next.js template](https://github.com/kismet-tech/fatejs-rental-starter/generate) · [Deploy the demo on Vercel](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fkismet-tech%2Ffatejs-rental-starter)
+
+### Copy this task into your coding agent
+
+```text
+Use a fresh copy of https://github.com/kismet-tech/fatejs-rental-starter
+with Node 22+. Run npm ci and npm run check. Compare npm run simulate -- 7
+with npm run simulate -- 3. Show why the missing night stops checkout and
+why retrying a lost response records one commitment. Add a test for a
+changed price after approval, then run npm run build. Use synthetic data
+only. No credentials, provider calls, deployments or real bookings.
+```
+
+## Try a ticket purchase
 
 A fan approves B12 and B13 for $180. The seller substitutes B12 and F9 for $150. The fan wants to sit together. A lower price gives the agent no permission to switch seats.
-
-## Try it
 
 In an empty directory with Node 22 or newer, run
 
